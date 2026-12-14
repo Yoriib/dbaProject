@@ -1,18 +1,10 @@
---  Fleet Vehicle Maintenance and Fuel Management System  (Group 1)
--- ---------------------------------------------------------------------
---  TABLES
---  FK rule used everywhere:  ON UPDATE CASCADE  /  ON DELETE RESTRICT
---  Every FK column is NOT NULL.
---  One driver, one vehicle: Vehicle.Driver_id is UNIQUE, so a driver can have at most
---  one vehicle. Assignments only point at the driver; the vehicle is the driver's own.
--- ---------------------------------------------------------------------
 DROP VIEW IF EXISTS vw_vehicle_cost_summary;
 DROP VIEW IF EXISTS vw_overdue_services;
 DROP VIEW IF EXISTS vw_driver_workload;
 DROP PROCEDURE IF EXISTS sp_start_assignment;
 DROP PROCEDURE IF EXISTS sp_complete_assignment;
 DROP PROCEDURE IF EXISTS sp_complete_service;
-DROP TABLE IF EXISTS Service;            -- triggers go away with their tables
+DROP TABLE IF EXISTS Service;
 DROP TABLE IF EXISTS Driver_Assignment;
 DROP TABLE IF EXISTS Vehicle;
 DROP TABLE IF EXISTS Maintenance_types;
@@ -56,8 +48,6 @@ CREATE TABLE Vehicle (
     CONSTRAINT chk_v_status CHECK (V_status IN ('Active','In Repair','Inactive'))
 );
 
--- Current_fuel_cost = fuel spent on this run. The vehicle used is the driver's one vehicle,
--- so there is no License_plate here.
 CREATE TABLE Driver_Assignment (
     Assignment_id     VARCHAR(3)   NOT NULL,
     Driver_id         VARCHAR(3)   NOT NULL,
@@ -94,7 +84,7 @@ CREATE TABLE Service (
     CONSTRAINT chk_completed_needs_end_date CHECK (S_status <> 'Completed' OR Service_date_end IS NOT NULL)
 );
 
---  DUMMY DATA - Made by an AI
+--  DUMMY DATA - Made by AI
 
 -- Driver (50)
 INSERT INTO Driver (Driver_id, Last_name, Middle_name, First_name, D_status, Email, Phone_num) VALUES
@@ -322,24 +312,6 @@ JOIN Driver d ON d.Driver_id = da.Driver_id
 SET da.A_Status = 'Completed'
 WHERE da.A_Status = 'Ongoing' AND d.D_status <> 'Active';
 
--- Tidy-up for the queue rules: a driver (and so their one vehicle) runs one assignment at a time,
--- and the next ones wait as Scheduled.
--- 1) A driver with several Ongoing/Delayed runs keeps only the latest one (highest Start_Mileage) running;
---    the earlier ones are finished, because the ship has already moved past them.
-UPDATE Driver_Assignment a
-JOIN (SELECT Driver_id, MAX(Start_Mileage) AS latest_start
-        FROM Driver_Assignment
-       WHERE A_Status IN ('Ongoing','Delayed')
-       GROUP BY Driver_id) m ON m.Driver_id = a.Driver_id
-SET a.A_Status = 'Completed'
-WHERE a.A_Status IN ('Ongoing','Delayed') AND a.Start_Mileage < m.latest_start;
-
--- 2) Runs that haven't finished have no end mileage yet, and queued (Scheduled) runs get their
---    start mileage when they start.
-UPDATE Driver_Assignment SET End_Mileage = NULL   WHERE A_Status IN ('Scheduled','Ongoing','Delayed');
-UPDATE Driver_Assignment SET Start_Mileage = NULL WHERE A_Status = 'Scheduled';
-
-
 -- Triggers
 DELIMITER |
 CREATE TRIGGER trg_assignment_bi
@@ -435,12 +407,12 @@ CREATE TRIGGER trg_assignment_au
 AFTER UPDATE ON Driver_Assignment
 FOR EACH ROW
 BEGIN
-    IF OLD.A_Status = 'Completed' THEN              -- reverse the old posting
+    IF OLD.A_Status = 'Completed' THEN
         UPDATE Vehicle
            SET Total_fuel_cost = Total_fuel_cost - OLD.Current_fuel_cost
          WHERE Driver_id = OLD.Driver_id;
     END IF;
-    IF NEW.A_Status = 'Completed' THEN              -- apply the new one
+    IF NEW.A_Status = 'Completed' THEN
         UPDATE Vehicle
            SET Total_fuel_cost = Total_fuel_cost + NEW.Current_fuel_cost,
                Cur_mileage     = GREATEST(Cur_mileage, NEW.End_Mileage)
@@ -542,8 +514,7 @@ BEGIN
     IF v_status <> 'Scheduled' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Only Scheduled assignments can be started';
     END IF;
-    -- lock the driver so two people can't start two runs for them at the same moment
-    -- (the driver's vehicle belongs to them alone, so this covers the vehicle too)
+
     SELECT Driver_id INTO v_driver FROM Driver WHERE Driver_id = v_driver FOR UPDATE;
     UPDATE Driver_Assignment SET A_Status = 'Ongoing' WHERE Assignment_id = p_assignment_id;
     COMMIT;
@@ -608,8 +579,6 @@ BEGIN
     COMMIT;
 END|
 DELIMITER ;
-
-
 
 -- Views
 CREATE VIEW vw_vehicle_cost_summary AS
