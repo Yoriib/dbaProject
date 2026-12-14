@@ -48,6 +48,12 @@
                     </div>
 
                     <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label text-secondary">Vehicle</label>
+                        <input type="text" class="form-control py-2" value="{{ $assignment->License_plate }}" disabled>
+                        <div class="form-text">The vehicle this run used. It only changes if you change the driver.</div>
+                    </div>
+
+                    <div class="col-12 col-md-6 mb-3">
                         <label class="form-label text-secondary">Cargo</label>
                         <input type="text" class="form-control py-2" name="Cargo"
                             value="{{ old('Cargo', $assignment->Cargo) }}">

@@ -51,8 +51,12 @@
 
                     <div class="col-12 col-md-4 mb-3">
                         <label class="form-label text-secondary">Fuel capacity</label>
-                        <input type="number" class="form-control py-2" name="fuel_capacity" min="1"
-                            value="{{ old('fuel_capacity') }}" required>
+                        <div class="input-group">
+                            <input type="number" class="form-control py-2" name="fuel_capacity" min="1" step="1"
+                                placeholder="50000" value="{{ old('fuel_capacity') }}" required>
+                            <span class="input-group-text">L</span>
+                        </div>
+                        <div class="form-text">Full tank size in liters, whole number above 0.</div>
                     </div>
 
                     <div class="col-12 col-md-4 mb-3">

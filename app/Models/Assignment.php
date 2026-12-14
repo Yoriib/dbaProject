@@ -14,14 +14,20 @@ class Assignment extends Model
 
     public const STATUSES = ['Scheduled', 'Ongoing', 'Delayed', 'Completed', 'Cancelled'];
 
-    // No License_plate: a driver has one vehicle, so a run uses the driver's vehicle ($assignment->driver->vehicle).
+    // License_plate = the vehicle the run used. It comes from the driver's vehicle when the run is created.
     protected $fillable = [
-        'Assignment_id', 'Driver_id', 'Cargo',
+        'Assignment_id', 'Driver_id', 'License_plate', 'Cargo',
         'Start_Mileage', 'End_Mileage', 'Current_fuel_cost', 'A_Status',
     ];
 
     public function driver()
     {
         return $this->belongsTo(Driver::class, 'Driver_id', 'Driver_id');
+    }
+
+    // The vehicle the run used, recorded when the run was created.
+    public function vehicle()
+    {
+        return $this->belongsTo(Vehicle::class, 'License_plate', 'License_plate');
     }
 }

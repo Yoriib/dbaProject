@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\HandlesDatabase;
 use App\Http\Requests\AssignmentRequest;
 use App\Models\Assignment;
 use App\Models\Driver;
+use App\Models\Vehicle;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,8 +17,7 @@ class AssignmentController extends Controller
 
     public function index(Request $request){
 
-        // A run uses its driver's one vehicle, so the vehicle comes from driver.vehicle.
-        $query = Assignment::with('driver.vehicle');
+        $query = Assignment::with('driver');
 
         if ($request->filled('search')){
             $search = $request->input('search');
@@ -27,9 +27,7 @@ class AssignmentController extends Controller
                 ->orWhereHas('driver', function ($d) use ($search) {
                     $d->whereRaw("CONCAT(First_name, ' ', Last_name) like ?", ["%{$search}%"]);
                 })
-                ->orWhereHas('driver.vehicle', function ($v) use ($search) {
-                    $v->where('License_plate', 'like', "%{$search}%");
-                });
+                ->orWhere('License_plate', 'like', "%{$search}%");
             });
         }
 
@@ -58,8 +56,17 @@ class AssignmentController extends Controller
     }
 
     public function store(AssignmentRequest $request){
+        $data = $request->validated();
+
+        // The run records the vehicle it used: the driver's one vehicle.
+        $vehicle = Vehicle::where('Driver_id', $data['Driver_id'])->first();
+        if (! $vehicle) {
+            return back()->withInput()->with('error', 'That driver has no vehicle, so they cannot be assigned.');
+        }
+        $data['License_plate'] = $vehicle->License_plate;
+
         try {
-            Assignment::create($request->validated());
+            Assignment::create($data);
         } catch (QueryException $e) {
             return back()->withInput()->with('error', $this->dbErrorMessage($e));
         }
@@ -75,8 +82,19 @@ class AssignmentController extends Controller
     }
 
     public function update(AssignmentRequest $request, Assignment $assignment){
+        $data = $request->validated();
+
+        // Keep the vehicle the run was recorded on; only point it at a new vehicle if the driver was changed.
+        if ($data['Driver_id'] !== $assignment->Driver_id) {
+            $vehicle = Vehicle::where('Driver_id', $data['Driver_id'])->first();
+            if (! $vehicle) {
+                return back()->withInput()->with('error', 'That driver has no vehicle, so they cannot be assigned.');
+            }
+            $data['License_plate'] = $vehicle->License_plate;
+        }
+
         try {
-            $assignment->update($request->validated());
+            $assignment->update($data);
         } catch (QueryException $e) {
             return back()->withInput()->with('error', $this->dbErrorMessage($e));
         }

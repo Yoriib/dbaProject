@@ -21,7 +21,7 @@
 
                     <div class="col-12 col-md-6 mb-3">
                         <label class="form-label text-secondary">Driver</label>
-                        <select class="form-select py-2" name="Driver_id">
+                        <select class="form-select py-2" name="Driver_id" @disabled($driverLocked)>
                             @foreach ($drivers as $driver)
                                 <option value="{{ $driver->Driver_id }}"
                                     {{ old('Driver_id', $vehicle->Driver_id) == $driver->Driver_id ? 'selected' : '' }}>
@@ -29,7 +29,14 @@
                                 </option>
                             @endforeach
                         </select>
-                        <div class="form-text">Only drivers without a vehicle are listed, plus this vehicle's current driver.</div>
+                        @if ($driverLocked)
+                            {{-- a disabled select isn't submitted, so the driver travels in a hidden field --}}
+                            <input type="hidden" name="Driver_id" value="{{ $vehicle->Driver_id }}">
+                            <div class="form-text">The driver can't be changed while this vehicle has Scheduled, Ongoing or
+                                Delayed assignments. Finish or cancel them first.</div>
+                        @else
+                            <div class="form-text">Only drivers without a vehicle are listed, plus this vehicle's current driver.</div>
+                        @endif
                     </div>
 
                     <div class="col-12 col-md-6 mb-3">
@@ -46,8 +53,12 @@
 
                     <div class="col-12 col-md-4 mb-3">
                         <label class="form-label text-secondary">Fuel capacity</label>
-                        <input type="number" class="form-control py-2" name="fuel_capacity"
-                            value="{{ old('fuel_capacity', $vehicle->fuel_capacity) }}">
+                        <div class="input-group">
+                            <input type="number" class="form-control py-2" name="fuel_capacity" min="1" step="1"
+                                value="{{ old('fuel_capacity', $vehicle->fuel_capacity) }}">
+                            <span class="input-group-text">L</span>
+                        </div>
+                        <div class="form-text">Full tank size in liters, whole number above 0.</div>
                     </div>
 
                     <div class="col-12 col-md-4 mb-3">

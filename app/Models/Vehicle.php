@@ -26,6 +26,11 @@ class Vehicle extends Model
         return $this->belongsTo(Driver::class, 'Driver_id', 'Driver_id');
     }
 
+    public function assignments()
+    {
+        return $this->hasMany(Assignment::class, 'License_plate', 'License_plate');
+    }
+
     public function services()
     {
         return $this->hasMany(Service::class, 'License_plate', 'License_plate');

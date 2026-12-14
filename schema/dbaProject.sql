@@ -1,3 +1,10 @@
+-- Fleet Vehicle Maintenance and Fuel Management System (Group 1)
+-- Re-runnable: it drops everything first, so running it resets all data.
+-- FK rule used everywhere: ON UPDATE CASCADE / ON DELETE RESTRICT. Every FK column is NOT NULL.
+-- One driver, one vehicle: Vehicle.Driver_id is UNIQUE, so a driver has at most one vehicle.
+-- Each assignment records the driver AND the vehicle it used (License_plate), so the history stays
+-- correct even if a vehicle later gets a different driver.
+
 DROP VIEW IF EXISTS vw_vehicle_cost_summary;
 DROP VIEW IF EXISTS vw_overdue_services;
 DROP VIEW IF EXISTS vw_driver_workload;
@@ -48,9 +55,12 @@ CREATE TABLE Vehicle (
     CONSTRAINT chk_v_status CHECK (V_status IN ('Active','In Repair','Inactive'))
 );
 
+-- License_plate = the vehicle the run used (the driver's own vehicle when the run is created).
+-- Current_fuel_cost = fuel spent on this run.
 CREATE TABLE Driver_Assignment (
     Assignment_id     VARCHAR(3)   NOT NULL,
     Driver_id         VARCHAR(3)   NOT NULL,
+    License_plate     VARCHAR(7)   NOT NULL,
     Cargo             VARCHAR(100),
     Start_Mileage     INT,
     End_Mileage       INT,
@@ -59,6 +69,8 @@ CREATE TABLE Driver_Assignment (
     PRIMARY KEY (Assignment_id),
     CONSTRAINT fk_assignment_driver FOREIGN KEY (Driver_id)
         REFERENCES Driver(Driver_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_assignment_vehicle FOREIGN KEY (License_plate)
+        REFERENCES Vehicle(License_plate) ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT chk_end_mileage CHECK (End_Mileage >= Start_Mileage),
     CONSTRAINT chk_fuel_cost   CHECK (Current_fuel_cost >= 0),
     CONSTRAINT chk_a_status    CHECK (A_Status IN ('Scheduled','Ongoing','Delayed','Completed','Cancelled')),
@@ -200,57 +212,57 @@ INSERT INTO Vehicle (License_plate, Driver_id, vehicle_type, fuel_type, fuel_cap
 ('VSL-050', 'D33', 'Fishing Trawler', 'Marine Diesel', 3000, 72500, 16000, 38000, 'Active');
 
 -- Driver_Assignment (50)
-INSERT INTO Driver_Assignment (Assignment_id, Driver_id, Cargo, Start_Mileage, End_Mileage, A_Status) VALUES
-('A01', 'D01', 'Shipping Containers', 400000, 450000, 'Ongoing'),
-('A02', 'D02', 'Commuters & Vehicles', 60000, 65000, 'Completed'),
-('A03', 'D04', 'Fresh Catch (Seafood)', 15000, 18000, 'Ongoing'),
-('A04', 'D08', 'Crude Oil', 800000, 850000, 'Completed'),
-('A05', 'D02', 'Dry Goods', 55000, 60000, 'Completed'),
-('A06', 'D42', 'Liquefied Natural Gas', 761500, NULL, 'Scheduled'),
-('A07', 'D17', 'Liquefied Natural Gas', 406250, 452600, 'Completed'),
-('A08', 'D33', 'Fresh Catch (Seafood)', 37850, 37850, 'Cancelled'),
-('A09', 'D23', 'Fresh Catch (Seafood)', 23000, NULL, 'Scheduled'),
-('A10', 'D38', 'Packaged Electronics', 140050, 162500, 'Completed'),
-('A11', 'D31', 'Coal', 182300, 207000, 'Ongoing'),
-('A12', 'D33', 'Fresh Catch (Seafood)', 38000, NULL, 'Scheduled'),
-('A13', 'D09', 'Tourists & Luggage', 50600, 56200, 'Completed'),
-('A14', 'D46', 'Iron Ore', 719150, 783300, 'Completed'),
-('A15', 'D45', 'Coal', 470300, 486650, 'Ongoing'),
-('A16', 'D32', 'Coastal Patrol', 5550, 6750, 'Completed'),
-('A17', 'D40', 'Marine Biology Expedition', 11450, 12000, 'Ongoing'),
-('A18', 'D16', 'Frozen Fish', 10750, 12750, 'Completed'),
-('A19', 'D30', 'Construction Materials', 96200, 113800, 'Completed'),
-('A20', 'D31', 'Grain', 178800, 196900, 'Completed'),
-('A21', 'D10', 'Marine Biology Expedition', 11600, 13000, 'Completed'),
-('A22', 'D19', 'Channel Dredging', 98600, 111500, 'Ongoing'),
-('A23', 'D16', 'Tuna Haul', 16500, NULL, 'Scheduled'),
-('A24', 'D22', 'Tourists & Luggage', 17650, 19200, 'Completed'),
-('A25', 'D35', 'Coastal Patrol', 6650, 7700, 'Ongoing'),
-('A26', 'D05', 'Sand Extraction', 99000, 99000, 'Cancelled'),
-('A27', 'D42', 'Refined Petroleum', 607950, 671450, 'Completed'),
-('A28', 'D27', 'Coastal Patrol', 10550, 11950, 'Ongoing'),
-('A29', 'D25', 'Refrigerated Containers', 471550, 562700, 'Completed'),
-('A30', 'D07', 'Seabed Mapping', 6800, 8250, 'Ongoing'),
-('A31', 'D32', 'Search & Rescue Standby', 5750, 6800, 'Completed'),
-('A32', 'D26', 'Liquefied Natural Gas', 297950, 318550, 'Completed'),
-('A33', 'D21', 'Sand Extraction', 33950, 37050, 'Ongoing'),
-('A34', 'D36', 'Harbor Towing', 15200, 15200, 'Cancelled'),
-('A35', 'D17', 'LNG Bunkering', 304550, 382350, 'Completed'),
-('A36', 'D29', 'Grain', 402500, NULL, 'Scheduled'),
-('A37', 'D44', 'Mixed Containers', 281050, 282500, 'Completed'),
-('A38', 'D03', 'Steel Coils', 167700, 171750, 'Completed'),
-('A39', 'D26', 'Liquefied Natural Gas', 349500, 349500, 'Cancelled'),
-('A40', 'D01', 'Construction Materials', 325250, 387250, 'Ongoing'),
-('A41', 'D15', 'Tuna Haul', 5450, 6000, 'Completed'),
-('A42', 'D21', 'Harbor Sediment Removal', 39000, NULL, 'Scheduled'),
-('A43', 'D08', 'Crude Oil', 795700, 810250, 'Ongoing'),
-('A44', 'D19', 'Channel Dredging', 121500, 121500, 'Cancelled'),
-('A45', 'D12', 'Grain', 328900, 408850, 'Ongoing'),
-('A46', 'D33', 'Tuna Haul', 26550, 30750, 'Completed'),
-('A47', 'D09', 'Island Passengers', 66150, 66150, 'Cancelled'),
-('A48', 'D18', 'Frozen Fish', 15400, 16300, 'Ongoing'),
-('A49', 'D22', 'Commuters & Vehicles', 19850, 20700, 'Completed'),
-('A50', 'D43', 'LNG Bunkering', 439650, 460650, 'Ongoing');
+INSERT INTO Driver_Assignment (Assignment_id, Driver_id, License_plate, Cargo, Start_Mileage, End_Mileage, A_Status) VALUES
+('A01', 'D01', 'VSL-001', 'Shipping Containers', 400000, 450000, 'Ongoing'),
+('A02', 'D02', 'VSL-002', 'Commuters & Vehicles', 60000, 65000, 'Completed'),
+('A03', 'D04', 'VSL-004', 'Fresh Catch (Seafood)', 15000, 18000, 'Ongoing'),
+('A04', 'D08', 'VSL-005', 'Crude Oil', 800000, 850000, 'Completed'),
+('A05', 'D02', 'VSL-002', 'Dry Goods', 55000, 60000, 'Completed'),
+('A06', 'D42', 'VSL-017', 'Liquefied Natural Gas', 761500, NULL, 'Scheduled'),
+('A07', 'D17', 'VSL-048', 'Liquefied Natural Gas', 406250, 452600, 'Completed'),
+('A08', 'D33', 'VSL-050', 'Fresh Catch (Seafood)', 37850, 37850, 'Cancelled'),
+('A09', 'D23', 'VSL-013', 'Fresh Catch (Seafood)', 23000, NULL, 'Scheduled'),
+('A10', 'D38', 'VSL-016', 'Packaged Electronics', 140050, 162500, 'Completed'),
+('A11', 'D31', 'VSL-030', 'Coal', 182300, 207000, 'Ongoing'),
+('A12', 'D33', 'VSL-050', 'Fresh Catch (Seafood)', 38000, NULL, 'Scheduled'),
+('A13', 'D09', 'VSL-038', 'Tourists & Luggage', 50600, 56200, 'Completed'),
+('A14', 'D46', 'VSL-046', 'Iron Ore', 719150, 783300, 'Completed'),
+('A15', 'D45', 'VSL-044', 'Coal', 470300, 486650, 'Ongoing'),
+('A16', 'D32', 'VSL-023', 'Coastal Patrol', 5550, 6750, 'Completed'),
+('A17', 'D40', 'VSL-033', 'Marine Biology Expedition', 11450, 12000, 'Ongoing'),
+('A18', 'D16', 'VSL-032', 'Frozen Fish', 10750, 12750, 'Completed'),
+('A19', 'D30', 'VSL-010', 'Construction Materials', 96200, 113800, 'Completed'),
+('A20', 'D31', 'VSL-030', 'Grain', 178800, 196900, 'Completed'),
+('A21', 'D10', 'VSL-006', 'Marine Biology Expedition', 11600, 13000, 'Completed'),
+('A22', 'D19', 'VSL-037', 'Channel Dredging', 98600, 111500, 'Ongoing'),
+('A23', 'D16', 'VSL-032', 'Tuna Haul', 16500, NULL, 'Scheduled'),
+('A24', 'D22', 'VSL-014', 'Tourists & Luggage', 17650, 19200, 'Completed'),
+('A25', 'D35', 'VSL-039', 'Coastal Patrol', 6650, 7700, 'Ongoing'),
+('A26', 'D05', 'VSL-034', 'Sand Extraction', 99000, 99000, 'Cancelled'),
+('A27', 'D42', 'VSL-017', 'Refined Petroleum', 607950, 671450, 'Completed'),
+('A28', 'D27', 'VSL-042', 'Coastal Patrol', 10550, 11950, 'Ongoing'),
+('A29', 'D25', 'VSL-019', 'Refrigerated Containers', 471550, 562700, 'Completed'),
+('A30', 'D07', 'VSL-043', 'Seabed Mapping', 6800, 8250, 'Ongoing'),
+('A31', 'D32', 'VSL-023', 'Search & Rescue Standby', 5750, 6800, 'Completed'),
+('A32', 'D26', 'VSL-045', 'Liquefied Natural Gas', 297950, 318550, 'Completed'),
+('A33', 'D21', 'VSL-008', 'Sand Extraction', 33950, 37050, 'Ongoing'),
+('A34', 'D36', 'VSL-035', 'Harbor Towing', 15200, 15200, 'Cancelled'),
+('A35', 'D17', 'VSL-048', 'LNG Bunkering', 304550, 382350, 'Completed'),
+('A36', 'D29', 'VSL-007', 'Grain', 402500, NULL, 'Scheduled'),
+('A37', 'D44', 'VSL-024', 'Mixed Containers', 281050, 282500, 'Completed'),
+('A38', 'D03', 'VSL-018', 'Steel Coils', 167700, 171750, 'Completed'),
+('A39', 'D26', 'VSL-045', 'Liquefied Natural Gas', 349500, 349500, 'Cancelled'),
+('A40', 'D01', 'VSL-001', 'Construction Materials', 325250, 387250, 'Ongoing'),
+('A41', 'D15', 'VSL-022', 'Tuna Haul', 5450, 6000, 'Completed'),
+('A42', 'D21', 'VSL-008', 'Harbor Sediment Removal', 39000, NULL, 'Scheduled'),
+('A43', 'D08', 'VSL-005', 'Crude Oil', 795700, 810250, 'Ongoing'),
+('A44', 'D19', 'VSL-037', 'Channel Dredging', 121500, 121500, 'Cancelled'),
+('A45', 'D12', 'VSL-036', 'Grain', 328900, 408850, 'Ongoing'),
+('A46', 'D33', 'VSL-050', 'Tuna Haul', 26550, 30750, 'Completed'),
+('A47', 'D09', 'VSL-038', 'Island Passengers', 66150, 66150, 'Cancelled'),
+('A48', 'D18', 'VSL-049', 'Frozen Fish', 15400, 16300, 'Ongoing'),
+('A49', 'D22', 'VSL-014', 'Commuters & Vehicles', 19850, 20700, 'Completed'),
+('A50', 'D43', 'VSL-012', 'LNG Bunkering', 439650, 460650, 'Ongoing');
 
 -- Service (50)
 INSERT INTO Service (Service_id, License_plate, Maintenance_type_id, Service_date_start, Service_date_end, S_status, Service_total_cost) VALUES
@@ -306,11 +318,28 @@ INSERT INTO Service (Service_id, License_plate, Maintenance_type_id, Service_dat
 ('S50', 'VSL-039', 'OIL', '2024-01-20', NULL, 'Scheduled', 1000);
 
 
--- RUN THIS PIERO
+-- A driver who is not Active can't have an Ongoing run, so those runs are marked Completed.
 UPDATE Driver_Assignment da
 JOIN Driver d ON d.Driver_id = da.Driver_id
 SET da.A_Status = 'Completed'
 WHERE da.A_Status = 'Ongoing' AND d.D_status <> 'Active';
+
+-- Tidy-up for the queue rules: a driver (and so their one vehicle) runs one assignment at a time,
+-- and the next ones wait as Scheduled.
+-- 1) A driver with several Ongoing/Delayed runs keeps only the latest one (highest Start_Mileage) running;
+--    the earlier ones are finished, because the ship has already moved past them.
+UPDATE Driver_Assignment a
+JOIN (SELECT Driver_id, MAX(Start_Mileage) AS latest_start
+        FROM Driver_Assignment
+       WHERE A_Status IN ('Ongoing','Delayed')
+       GROUP BY Driver_id) m ON m.Driver_id = a.Driver_id
+SET a.A_Status = 'Completed'
+WHERE a.A_Status IN ('Ongoing','Delayed') AND a.Start_Mileage < m.latest_start;
+
+-- 2) Runs that haven't finished have no end mileage yet, and queued (Scheduled) runs get their
+--    start mileage when they start.
+UPDATE Driver_Assignment SET End_Mileage = NULL   WHERE A_Status IN ('Scheduled','Ongoing','Delayed');
+UPDATE Driver_Assignment SET Start_Mileage = NULL WHERE A_Status = 'Scheduled';
 
 -- Triggers
 DELIMITER |
@@ -320,27 +349,29 @@ FOR EACH ROW
 BEGIN
     DECLARE v_driver_status  VARCHAR(20);
     DECLARE v_vehicle_status VARCHAR(10);
+    DECLARE v_vehicle_driver VARCHAR(3);
     DECLARE v_mileage        INT;
     DECLARE v_running        INT;
     SELECT D_status INTO v_driver_status FROM Driver WHERE Driver_id = NEW.Driver_id;
-    SELECT V_status, Cur_mileage INTO v_vehicle_status, v_mileage
-      FROM Vehicle WHERE Driver_id = NEW.Driver_id;
+    SELECT V_status, Cur_mileage, Driver_id INTO v_vehicle_status, v_mileage, v_vehicle_driver
+      FROM Vehicle WHERE License_plate = NEW.License_plate;
     IF NEW.A_Status IN ('Scheduled','Ongoing','Delayed') THEN
         IF v_driver_status <> 'Active' THEN
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Driver is not Active and cannot be assigned';
         END IF;
-        IF v_vehicle_status IS NULL THEN
-            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Driver has no vehicle and cannot be assigned';
+        IF v_vehicle_driver IS NULL OR v_vehicle_driver <> NEW.Driver_id THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'That vehicle does not belong to this driver';
         END IF;
         IF v_vehicle_status <> 'Active' THEN
-            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Driver''s vehicle is not Active and cannot be assigned';
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Vehicle is not Active and cannot be assigned';
         END IF;
     END IF;
     IF NEW.A_Status IN ('Ongoing','Delayed') THEN
         SELECT COUNT(*) INTO v_running FROM Driver_Assignment
-         WHERE Driver_id = NEW.Driver_id AND A_Status IN ('Ongoing','Delayed');
+         WHERE (Driver_id = NEW.Driver_id OR License_plate = NEW.License_plate)
+           AND A_Status IN ('Ongoing','Delayed');
         IF v_running > 0 THEN
-            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This driver already has a running assignment. Finish it first, or save this one as Scheduled.';
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This driver or vehicle already has a running assignment. Finish it first, or save this one as Scheduled.';
         END IF;
         IF NEW.Start_Mileage IS NULL THEN
             SET NEW.Start_Mileage = v_mileage;
@@ -356,28 +387,30 @@ FOR EACH ROW
 BEGIN
     DECLARE v_driver_status  VARCHAR(20);
     DECLARE v_vehicle_status VARCHAR(10);
+    DECLARE v_vehicle_driver VARCHAR(3);
     DECLARE v_mileage        INT;
     DECLARE v_running        INT;
     IF NEW.A_Status IN ('Ongoing','Delayed') THEN
         SELECT COUNT(*) INTO v_running FROM Driver_Assignment
-         WHERE Driver_id = NEW.Driver_id AND A_Status IN ('Ongoing','Delayed')
+         WHERE (Driver_id = NEW.Driver_id OR License_plate = NEW.License_plate)
+           AND A_Status IN ('Ongoing','Delayed')
            AND Assignment_id <> NEW.Assignment_id;
         IF v_running > 0 THEN
-            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This driver already has a running assignment. Finish it first.';
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This driver or vehicle already has a running assignment. Finish it first.';
         END IF;
         IF OLD.A_Status NOT IN ('Ongoing','Delayed') THEN
             SELECT D_status INTO v_driver_status FROM Driver WHERE Driver_id = NEW.Driver_id;
-            SELECT V_status, Cur_mileage INTO v_vehicle_status, v_mileage
-              FROM Vehicle WHERE Driver_id = NEW.Driver_id;
+            SELECT V_status, Cur_mileage, Driver_id INTO v_vehicle_status, v_mileage, v_vehicle_driver
+              FROM Vehicle WHERE License_plate = NEW.License_plate;
             IF OLD.A_Status = 'Scheduled' THEN
                 IF v_driver_status <> 'Active' THEN
                     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Driver is not Active and cannot start this assignment';
                 END IF;
-                IF v_vehicle_status IS NULL THEN
-                    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Driver has no vehicle and cannot start this assignment';
+                IF v_vehicle_driver IS NULL OR v_vehicle_driver <> NEW.Driver_id THEN
+                    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'That vehicle no longer belongs to this driver, so the assignment cannot start';
                 END IF;
                 IF v_vehicle_status <> 'Active' THEN
-                    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Driver''s vehicle is not Active and cannot start this assignment';
+                    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Vehicle is not Active and cannot start this assignment';
                 END IF;
             END IF;
             IF NEW.Start_Mileage IS NULL THEN
@@ -397,7 +430,7 @@ BEGIN
         UPDATE Vehicle
            SET Total_fuel_cost = Total_fuel_cost + NEW.Current_fuel_cost,
                Cur_mileage     = GREATEST(Cur_mileage, NEW.End_Mileage)
-         WHERE Driver_id = NEW.Driver_id;
+         WHERE License_plate = NEW.License_plate;
     END IF;
 END|
 DELIMITER ;
@@ -407,16 +440,16 @@ CREATE TRIGGER trg_assignment_au
 AFTER UPDATE ON Driver_Assignment
 FOR EACH ROW
 BEGIN
-    IF OLD.A_Status = 'Completed' THEN
+    IF OLD.A_Status = 'Completed' THEN              -- reverse the old posting
         UPDATE Vehicle
            SET Total_fuel_cost = Total_fuel_cost - OLD.Current_fuel_cost
-         WHERE Driver_id = OLD.Driver_id;
+         WHERE License_plate = OLD.License_plate;
     END IF;
-    IF NEW.A_Status = 'Completed' THEN
+    IF NEW.A_Status = 'Completed' THEN              -- apply the new one
         UPDATE Vehicle
            SET Total_fuel_cost = Total_fuel_cost + NEW.Current_fuel_cost,
                Cur_mileage     = GREATEST(Cur_mileage, NEW.End_Mileage)
-         WHERE Driver_id = NEW.Driver_id;
+         WHERE License_plate = NEW.License_plate;
     END IF;
 END|
 DELIMITER ;
@@ -429,7 +462,7 @@ BEGIN
     IF OLD.A_Status = 'Completed' THEN
         UPDATE Vehicle
            SET Total_fuel_cost = Total_fuel_cost - OLD.Current_fuel_cost
-         WHERE Driver_id = OLD.Driver_id;
+         WHERE License_plate = OLD.License_plate;
     END IF;
 END|
 DELIMITER ;
@@ -479,6 +512,9 @@ END|
 DELIMITER ;
 
 DELIMITER |
+-- Guard: a vehicle's driver can only be changed while the vehicle has no open runs (Scheduled,
+-- Ongoing or Delayed). Finished runs keep their own record of the driver and the vehicle, so changing
+-- the driver later doesn't touch their history or the vehicle's totals.
 CREATE TRIGGER trg_vehicle_bu
 BEFORE UPDATE ON Vehicle
 FOR EACH ROW
@@ -486,9 +522,9 @@ BEGIN
     DECLARE v_runs INT;
     IF NEW.Driver_id <> OLD.Driver_id THEN
         SELECT COUNT(*) INTO v_runs FROM Driver_Assignment
-         WHERE Driver_id = OLD.Driver_id AND A_Status IN ('Ongoing','Delayed','Completed');
+         WHERE License_plate = OLD.License_plate AND A_Status IN ('Scheduled','Ongoing','Delayed');
         IF v_runs > 0 THEN
-            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This vehicle''s driver can''t be changed: the driver has runs recorded on it. Add a new vehicle for the new driver and set this one to Inactive instead.';
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This vehicle''s driver can''t be changed while it has Scheduled, Ongoing or Delayed assignments. Finish or cancel them first.';
         END IF;
     END IF;
 END|
@@ -500,13 +536,14 @@ CREATE PROCEDURE sp_start_assignment(IN p_assignment_id VARCHAR(3))
 BEGIN
     DECLARE v_status VARCHAR(20);
     DECLARE v_driver VARCHAR(3);
+    DECLARE v_plate  VARCHAR(7);
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
         RESIGNAL;
     END;
     START TRANSACTION;
-    SELECT A_Status, Driver_id INTO v_status, v_driver
+    SELECT A_Status, Driver_id, License_plate INTO v_status, v_driver, v_plate
       FROM Driver_Assignment WHERE Assignment_id = p_assignment_id FOR UPDATE;
     IF v_status IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Assignment not found';
@@ -515,7 +552,9 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Only Scheduled assignments can be started';
     END IF;
 
+    -- lock the driver and the vehicle so two people can't start two runs for them at the same moment
     SELECT Driver_id INTO v_driver FROM Driver WHERE Driver_id = v_driver FOR UPDATE;
+    SELECT License_plate INTO v_plate FROM Vehicle WHERE License_plate = v_plate FOR UPDATE;
     UPDATE Driver_Assignment SET A_Status = 'Ongoing' WHERE Assignment_id = p_assignment_id;
     COMMIT;
 END|
@@ -599,6 +638,3 @@ FROM Service s
 JOIN Maintenance_types m ON m.Maintenance_type_id = s.Maintenance_type_id
 WHERE s.S_status IN ('Scheduled','Delayed')
   AND s.Service_date_start < CURDATE();
-
-SELECT * FROM vw_overdue_services;
-

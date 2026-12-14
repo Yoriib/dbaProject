@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\HandlesDatabase;
 use App\Http\Requests\VehicleRequest;
+use App\Models\Assignment;
 use App\Models\Driver;
 use App\Models\Vehicle;
 use Illuminate\Database\QueryException;
@@ -65,7 +66,13 @@ class VehicleController extends Controller
             ->get();
         $statuses = Vehicle::STATUSES;
 
-        return view('fleet.editVehicle', compact('vehicle', 'drivers', 'statuses'));
+        // The database (trg_vehicle_bu) refuses to swap the driver while this vehicle has open runs,
+        // so the form shows the driver as fixed instead of failing on save.
+        $driverLocked = Assignment::where('License_plate', $vehicle->License_plate)
+            ->whereIn('A_Status', ['Scheduled', 'Ongoing', 'Delayed'])
+            ->exists();
+
+        return view('fleet.editVehicle', compact('vehicle', 'drivers', 'statuses', 'driverLocked'));
     }
 
     public function update(VehicleRequest $request, Vehicle $vehicle){
@@ -82,9 +89,9 @@ class VehicleController extends Controller
         try {
             $vehicle->delete();
         } catch (QueryException $e) {
-            // ON DELETE RESTRICT: vehicles with service records must be kept for their history.
+            // ON DELETE RESTRICT: vehicles with service records or assignments must be kept for their history.
             return redirect()->route('vehicles.index')
-                ->with('error', "{$vehicle->License_plate} has service records, so it can't be deleted. Set it to Inactive instead.");
+                ->with('error', "{$vehicle->License_plate} has service records or assignments, so it can't be deleted. Set it to Inactive instead.");
         }
 
         return redirect()->route('vehicles.index')->with('success', 'Vehicle deleted');

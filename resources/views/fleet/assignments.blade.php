@@ -54,7 +54,7 @@
                             <tr>
                                 <td class="fw-semibold">{{ $assignment->Assignment_id }}</td>
                                 <td>{{ $assignment->driver?->First_name }} {{ $assignment->driver?->Last_name }}</td>
-                                <td>{{ $assignment->driver?->vehicle?->License_plate ?? '-' }}</td>
+                                <td>{{ $assignment->License_plate }}</td>
                                 <td>{{ $assignment->Cargo }}</td>
                                 <td class="text-end">{{ $assignment->Start_Mileage !== null ? number_format($assignment->Start_Mileage) : '-' }}</td>
                                 <td class="text-end">{{ $assignment->End_Mileage !== null ? number_format($assignment->End_Mileage) : '-' }}</td>
@@ -81,7 +81,7 @@
                                                 data-bs-toggle="modal" data-bs-target="#finishRunModal"
                                                 data-action="{{ route('assignments.complete', $assignment->Assignment_id) }}"
                                                 data-id="{{ $assignment->Assignment_id }}"
-                                                data-plate="{{ $assignment->driver?->vehicle?->License_plate }}"
+                                                data-plate="{{ $assignment->License_plate }}"
                                                 data-start="{{ $assignment->Start_Mileage }}">
                                                 <strong>Finish</strong>
                                             </button>
@@ -129,8 +129,8 @@
 
                 <div class="modal-body">
                     <p class="text-secondary small mb-4">
-                        Vehicle <strong data-fill="plate"></strong>. The fuel cost is added to the vehicle's total
-                        fuel cost.
+                        Vehicle <strong data-fill="plate"></strong>. Enter the final fuel cost for the whole run. It is
+                        added to the vehicle's total fuel cost.
                     </p>
 
                     <div class="mb-3">
@@ -139,8 +139,13 @@
                     </div>
 
                     <div class="mb-2">
-                        <label class="form-label text-secondary">Fuel cost</label>
-                        <input type="number" class="form-control py-2" name="Current_fuel_cost" min="0" required>
+                        <label class="form-label text-secondary">Final fuel cost</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₱</span>
+                            <input type="number" class="form-control py-2" name="Current_fuel_cost" min="0"
+                                step="1" placeholder="50000" required>
+                        </div>
+                        <div class="form-text">Total for this run, whole pesos, no commas (for example 50000).</div>
                     </div>
                 </div>
 
